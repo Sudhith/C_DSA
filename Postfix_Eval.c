@@ -1,74 +1,70 @@
 #include <stdio.h>
-#include <ctype.h>
 #include <stdlib.h>
-#include <math.h>
+#include <string.h>
+#include <ctype.h>
 
-#define MAX 20
-
+#define MAX 100
 int stack[MAX];
 int top = -1;
 
-void pushInt(int num) {
-    stack[++top] = num;
+// Push function
+void push(int val) {
+    stack[++top] = val;
 }
 
-int popInt() {
+// Pop function
+int pop() {
     return stack[top--];
 }
 
-int isOperator(char c) {
-    return (c == '+' || c == '-' || c == '*' || c == '/' || c == '^');
-}
-
+// Function to evaluate postfix expression with multi-digit numbers
 int evaluatePostfix(char* postfix) {
-    int i = 0, num;
-    char token[20];
+    char* postfixPart = strtok(postfix, " ");  // split by space
 
-    while (postfix[i] != '\0') {
-        if (postfix[i] == ' ') { // skip spaces
-            i++;
-            continue;
+    while (postfixPart != NULL) {
+        // If operand (number), push to stack
+        if (isdigit(postfixPart[0])) {
+            push(atoi(postfixPart));   // convert string to int
         }
-        if (isdigit(postfix[i])) {
-            int j = 0;
-            while (isdigit(postfix[i])) {
-                token[j++] = postfix[i++];
-            }
-            token[j] = '\0';
-            num = atoi(token);
-            pushInt(num);
-        } 
-        else if (isOperator(postfix[i])) {
-            int b = popInt();
-            int a = popInt();
-            int result;
-
-            switch (postfix[i]) {
-                case '+': result = a + b; break;
-                case '-': result = a - b; break;
-                case '*': result = a * b; break;
-                case '/': result = a / b; break;
-                case '^': result = pow(a, b); break;
-            }
-            pushInt(result);
-            i++;
-        } 
+        // If operator, pop two operands and apply
         else {
-            i++; // skip any unknown chars
+            int val2 = pop();
+            int val1 = pop();
+
+            switch (postfixPart[0]) {
+                case '+': push(val1 + val2); break;
+                case '-': push(val1 - val2); break;
+                case '*': push(val1 * val2); break;
+                case '/': push(val1 / val2); break;
+                case '^': {
+                    int result = 1;
+                    for (int j = 0; j < val2; j++) result *= val1;
+                    push(result);
+                    break;
+                }
+                default:
+                    printf("Invalid operator: %s\n", postfixPart);
+                    exit(1);
+            }
         }
+
+        postfixPart = strtok(NULL, " ");  // move to next part
     }
-    return stack[top];
+
+    return pop(); // final result
 }
 
 int main() {
-    char postfix[2 * MAX];
+    char postfix[MAX];
 
-    printf("Enter postfix expression (space-separated): ");
-    //fgets(postfix, sizeof(postfix), stdin);
-     gets(postfix);
+    printf("Enter a postfix expression (with spaces between tokens): ");
+    gets(postfix);
+
+    // remove newline if present
+    postfix[strcspn(postfix, "\n")] = '\0';
+
     int result = evaluatePostfix(postfix);
-    printf("Evaluated result: %d\n", result);
+    printf("Result = %d\n", result);
 
     return 0;
 }
-
